@@ -13,14 +13,10 @@ jobs:
         with: { gradle-version: "8.13", cache-provider: basic }
       - run: gradle assembleRelease
       - name: Sign APK
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+          keytool -genkeypair -keystore temp.jks -alias temp -keyalg RSA -keysize 2048 -validity 10000 -storepass temp123456 -keypass temp123456 -dname "CN=Nocturne"
           TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          $TOOLS/apksigner sign --ks release.jks --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --out Nocturne.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          $TOOLS/apksigner sign --ks temp.jks --ks-key-alias temp --ks-pass pass:temp123456 --out Nocturne.apk app/build/outputs/apk/release/app-release-unsigned.apk
           $TOOLS/apksigner verify Nocturne.apk
       - uses: actions/upload-artifact@v7
         with: { name: Nocturne-APK, path: Nocturne.apk }
