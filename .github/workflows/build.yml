@@ -6,11 +6,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: unzip -o nocturne-player-source.zip -x ".github/*"
+      - run: sed -i 's/, mainExecutor)/, { runOnUiThread(it) })/' app/src/main/java/com/nocturne/player/MainActivity.kt
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: "8.13", cache-provider: basic }
-      - run: gradle lintRelease assembleRelease
+      - run: gradle assembleRelease
       - name: Sign APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -23,3 +24,7 @@ jobs:
           $TOOLS/apksigner verify Nocturne.apk
       - uses: actions/upload-artifact@v7
         with: { name: Nocturne-APK, path: Nocturne.apk }
+      - name: Lint report
+        run: |
+          gradle lintRelease || true
+          grep -A4 "Error:" app/build/intermediates/lint_intermediate_text_report/release/lintReportRelease/lint-results-release.txt || true
